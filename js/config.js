@@ -5,7 +5,7 @@
 const CONFIG = {
   // URL de la aplicación web de Google Apps Script (ver README.md, paso 2).
   // Vacío = modo local: cada equipo guarda su propio progreso y no hay ranking compartido.
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbyYlBFluoWTc-rysthDyh-wP5B5v6fCwmTSU7Iz4OXrel7pSbA0uDvkMKaVeXfk-zbJow/exec',
 
   // Clave para abrir el panel de la escuela (métricas de todos los colaboradores).
   // Cámbienla antes de publicar. Solo oculta el panel: no protege datos sensibles.
