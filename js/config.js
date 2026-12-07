@@ -9,7 +9,7 @@ const CONFIG = {
 
   // Clave para abrir el panel de la escuela (métricas de todos los colaboradores).
   // Cámbienla antes de publicar. Solo oculta el panel: no protege datos sensibles.
-  ADMIN_PIN: 'labmedico2026',
+  ADMIN_PIN: 'escuela-d678c0',
 
   PREGUNTAS_POR_RONDA: 5,
   SEGUNDOS_POR_PREGUNTA: 30,
