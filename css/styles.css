@@ -268,7 +268,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 }
 
 /* =====================================================================
-   La Gran Corrida: tablero, panel de turno, ventanas y minijuegos
+   Ruta del Conocimiento: tablero, panel de turno, ventanas y minijuegos
    ===================================================================== */
 #rc{display:block;width:100%;max-width:260px;border-radius:50%;touch-action:none;cursor:grab;background:#eef3f8;margin:6px 0 10px}
 .lobby{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
@@ -419,3 +419,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .logo{height:46px}
 }
 @media (max-width:1100px){ .chip span{display:none} .chip{padding:3px} }
+.lema{font-family:var(--display);font-style:italic;font-weight:700;color:var(--cian);margin:-.2em 0 .6em;font-size:clamp(16px,1.6vw,19px)}
+.panel .lema,.modal .lema{color:var(--piso)}
+.b-musica{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--gris);color:var(--piso);flex:none;cursor:pointer}
+.b-musica[aria-pressed=false]{color:var(--tinta-2)}
+.b-musica:hover{background:#dfe8f1}

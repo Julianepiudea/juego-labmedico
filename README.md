@@ -1,7 +1,7 @@
-# La Gran Corrida del laboratorio · Juego de la Escuela de Formación Labmédico 2026
+# Ruta del Conocimiento · Juego de la Escuela de Formación Labmédico 2026
 
 Juego web para que las ~40 personas del equipo demuestren lo aprendido en las 35 sesiones
-del cronograma 2026. El modo principal es **La Gran Corrida**: un juego de tablero por
+del cronograma 2026. El modo principal es la **Ruta del Conocimiento**: un juego de tablero por
 turnos, para jugar solo contra compañeros automáticos o en grupo en un mismo computador,
 con dado, casillas de preguntas por mesón, eventos del Dr. C, duelos y un minijuego al
 final de cada ronda. Además está el **Entrenamiento** por mesones y el reto final del Dr. C.
@@ -18,7 +18,7 @@ js/data.js            ← Banco de sesiones y preguntas (editar aquí)
 js/avatar.js          Creador de avatares (SVG)
 js/store.js           Guardado: hoja de Google o modo local
 js/minijuegos.js      Los 6 minijuegos y sus datos (editar aquí)
-js/fiesta.js          La Gran Corrida: tablero, turnos, eventos y final
+js/fiesta.js          Ruta del Conocimiento: tablero, turnos, eventos y final
 js/app.js             Lógica del juego
 apps-script/Code.gs   Backend para Google Sheets
 assets/               Logo y fotos del Dr. C
@@ -70,7 +70,7 @@ Nueva versión** para que la URL siga siendo la misma.
 
 ## Cómo se juega y qué se mide
 
-- **La Gran Corrida** (5 u 8 rondas): cada turno se lanza el dado y se avanza por un
+- **Ruta del Conocimiento** (5 u 8 rondas): cada turno se lanza el dado y se avanza por un
   tablero de 26 casillas. Casillas azules dan 3 reactivos, rojas quitan 3; las de color
   de un mesón hacen una pregunta de esa línea (+5); las amarillas traen un evento del
   Dr. C; las moradas, un duelo de pregunta contra otro jugador. Al pasar por el sello de
@@ -80,8 +80,8 @@ Nueva versión** para que la URL siga siendo la misma.
   final se reparten sellos de bonificación.
 - Los compañeros automáticos son colaboradores reales: aciertan según su desempeño en
   el juego. En modo grupo, cada persona entra con su clave y su partida se guarda a su nombre.
-- **Puntaje de la corrida**: 50 por acierto + 100 por sello + 200 si ganas. Cuenta tu mejor
-  corrida en el ranking. Cada respuesta (preguntas y minijuegos) alimenta las métricas por
+- **Puntaje de la Ruta**: 50 por acierto + 100 por sello + 200 si ganas. Cuenta tu mejor
+  partida en el ranking. Cada respuesta (preguntas y minijuegos) alimenta las métricas por
   sesión y por mesón.
 - **Mesón**: 5 preguntas de su línea temática, 30 s cada una. Acierto = 100 pts + hasta
   50 pts por rapidez + 25 pts por racha de 3 o más. La pista del Dr. C quita dos opciones

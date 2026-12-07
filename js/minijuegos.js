@@ -1,5 +1,5 @@
 /* =====================================================================
-   Minijuegos de "La Gran Corrida". Cada uno es un objeto:
+   Minijuegos de la "Ruta del Conocimiento". Cada uno es un objeto:
    { id, nombre, st (mesón para el color), instr, seg, max, jugar(el, api) }
    jugar() pinta en "el" y usa api: sumar(n), item(id, sesión, ok), fin(), vivo(), restante().
    Puede devolver { alAcabar() } para registrar lo que quedó sin resolver.

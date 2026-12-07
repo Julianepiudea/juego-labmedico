@@ -88,8 +88,8 @@ function insignias(r) {
     ['Constancia', 'Juega en 5 días distintos', r.dias >= 5],
     ['Manos rápidas', '10 aciertos en menos de 5 segundos', r.rapidas >= 10],
     ['Año completo', 'Domina 25 sesiones de la escuela', dom >= 25],
-    ['A la carrera', 'Juega tu primera Gran Corrida', r.corridas > 0],
-    ['Campeón de la corrida', 'Gana una Gran Corrida', r.victorias > 0]
+    ['A la carrera', 'Juega tu primera Ruta del Conocimiento', r.corridas > 0],
+    ['Campeón de la Ruta', 'Gana una partida de la Ruta del Conocimiento', r.victorias > 0]
   ];
 }
 const sello = (ok, oro) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l5 4 6-1 2 6 6 3-2 6 3 5-5 4v6l-6 2-3 5-6-2-6 2-3-5-6-2v-6l-5-4 3-5-2-6 6-3 2-6 6 1z" fill="${ok ? (oro ? '#f2b632' : '#1aa7d9') : '#c4ced8'}"/><path d="M20 14h8M21 14v14a3 3 0 0 0 6 0V14" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M21 22h6v6a3 3 0 0 1-6 0z" fill="#fff"/></svg>`;
@@ -113,6 +113,7 @@ function irA(h) { if (location.hash === h) render(); else location.hash = h; }
 // ---------- Router ----------
 function render() {
   if (window.Fiesta) Fiesta.detener();
+  Musica.tema(null);
   detenerReloj();
   juego = null;
   const r = location.hash || '';
@@ -133,9 +134,10 @@ function vistaBienvenida() {
   const nombres = Store.datos.players.map(p => `<option value="${esc(p.nombre)}">`).join('');
   app.innerHTML = `<section class="band piso"><div class="wrap bienv">
     <figure class="afiche"><img src="assets/drc-cuerpo.jpg" alt="El súper Dr. C con bata de Labmédico y un tubo de muestra en la mano" width="720" height="720">
-      <figcaption class="globo"><strong>Hola, soy el súper Dr. C</strong>Te reto a la Gran Corrida del laboratorio: dado, casillas, duelos y minijuegos con todo lo que vimos en la escuela este año.</figcaption></figure>
+      <figcaption class="globo"><strong>Hola, soy el súper Dr. C</strong>Te reto a recorrer la Ruta del Conocimiento: dado, casillas, duelos y minijuegos con todo lo que vimos en la escuela este año.</figcaption></figure>
     <div class="panel">
-      <h1>La Gran Corrida del laboratorio</h1>
+      <h1>Ruta del Conocimiento</h1>
+      <p class="lema">Escuela de Formación Labmédico 2026</p>
       <p>El juego de la Escuela de Formación en Laboratorio 2026. Juega solo o en grupo, gana sellos de calidad y entrena en los ${ESTACIONES.length} mesones.</p>
       <div class="tabs" role="tablist"><button role="tab" id="t-entrar" aria-selected="true" aria-controls="p-entrar">Entrar</button><button role="tab" id="t-nuevo" aria-selected="false" aria-controls="p-nuevo">Soy nuevo</button></div>
       <form id="p-entrar" role="tabpanel" aria-labelledby="t-entrar" novalidate>
@@ -258,7 +260,7 @@ function vistaEditor(registro) {
         if (!/^\d{4,6}$/.test(pin)) throw new Error('La clave debe tener de 4 a 6 números.');
         err.textContent = 'Creando tu jugador…';
         yo = await Store.registrar({ nombre, pin, sede, area, avatar: av });
-        toast('Jugador creado. ¡Bienvenido a la corrida!');
+        toast('Jugador creado. ¡Bienvenido a la Ruta del Conocimiento!');
       } else {
         err.textContent = 'Guardando…';
         yo = await Store.actualizarJugador({ avatar: av, sede, area });
@@ -271,6 +273,7 @@ function vistaEditor(registro) {
 
 // ---------- Mapa del laboratorio ----------
 function vistaMapa() {
+  Musica.tema('menu');
   const r = resumen(yo.id);
   const abierto = r.mesonesConTubo >= CONFIG.RETO_MESONES_REQUERIDOS;
   const msg = abierto ? DRC.reto : DRC.bienvenida[r.ps.length % DRC.bienvenida.length];
@@ -283,7 +286,7 @@ function vistaMapa() {
   }).join('');
   app.innerHTML = `<section class="band piso"><div class="wrap">
     <div class="cab-mapa"><div><h1>Entrenamiento por mesones</h1>
-      <p>Practica antes de la corrida. Escoge un mesón. Cada uno trae ${CONFIG.PREGUNTAS_POR_RONDA} preguntas de las sesiones de su área; cada tubo lleno es una estrella.</p></div>
+      <p>Practica antes de la Ruta. Escoge un mesón. Cada uno trae ${CONFIG.PREGUNTAS_POR_RONDA} preguntas de las sesiones de su área; cada tubo lleno es una estrella.</p></div>
       <div class="cifras" style="margin:0"><div><b>${r.puntos}</b>puntos</div><div><b>${r.estrellas}/${ESTACIONES.length * 3}</b>tubos llenos</div><div><b>${esc(NIVELES[r.nivelIdx][1])}</b>tu nivel</div></div></div>
     <div class="planta">${mesones}
       <div class="oficina"><img src="assets/drc-cara.jpg" alt="Dr. C" width="120" height="120">
@@ -307,6 +310,7 @@ function elegir(pool, n) {
   return pool.map(p => [peso(p), p]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
 }
 function iniciar(st) {
+  Musica.tema('meson');
   let preguntas;
   if (st === 'reto') {
     const grupos = barajar(ESTACIONES).map(e => elegir(POR_EST(e.id), 3));
@@ -384,6 +388,7 @@ function responder(k) {
   } else g.racha = 0;
   g.puntos += gan;
   g.respuestas.push({ q: p.id, ok, ms });
+  Musica.sfx(ok ? 'acierto' : 'error');
   app.querySelectorAll('.op').forEach((b, j) => { b.disabled = true; if (p.ops[j].ok) b.classList.add('correcta'); else if (j === k) b.classList.add('erronea'); });
   const s = SES[p.s], ult = g.i === g.preguntas.length - 1;
   const titulo = ok ? `Correcto, +${gan} puntos${g.racha >= 3 ? ' (bono por racha)' : ''}` : k === null ? 'Se acabó el tiempo' : 'Incorrecto';
@@ -413,6 +418,7 @@ document.addEventListener('keydown', e => {
 
 async function terminar() {
   const g = juego; detenerReloj();
+  Musica.tema('fanfarria');
   const correct = g.respuestas.filter(r => r.ok).length, total = g.respuestas.length, f = correct / total;
   const stars = g.reto ? (f >= .75 ? 3 : 0) : f >= .9 ? 3 : f >= .75 ? 2 : f >= .55 ? 1 : 0;
   const attempt = { playerId: yo.id, station: g.st, fecha: new Date().toISOString(), score: g.puntos, correct, total, stars,
@@ -456,7 +462,7 @@ function vistaAvance() {
   const barras = ESTACIONES.map(e => { const x = r.porEst[e.id], v = x ? pct(x.ok, x.n) : null;
     return `<div class="fila-barra" style="--tapa:${e.tapa}"><span>${esc(e.nombre)}</span><span class="riel"><i style="width:${v ?? 0}%"></i></span><span class="num">${v === null ? '–' : v + '%'}</span></div>`; }).join('');
   const ins = insignias(r).map(([t, d, ok], i) => `<div class="insignia${ok ? '' : ' no'}">${sello(ok, i === 4)}<span><b>${t}</b>${d}</span></div>`).join('');
-  const hist = [...r.ps].reverse().slice(0, 12).map(a => `<tr><td>${fechaCorta(a.fecha)}</td><td>${esc((a.station === 'reto' ? 'Reto del Dr. C' : a.station === 'fiesta' ? 'Gran Corrida' : EST[a.station]?.nombre))}</td><td class="n">${a.correct}/${a.total}</td><td class="n">${a.score}</td></tr>`).join('');
+  const hist = [...r.ps].reverse().slice(0, 12).map(a => `<tr><td>${fechaCorta(a.fecha)}</td><td>${esc((a.station === 'reto' ? 'Reto del Dr. C' : a.station === 'fiesta' ? 'Ruta del Conocimiento' : EST[a.station]?.nombre))}</td><td class="n">${a.correct}/${a.total}</td><td class="n">${a.score}</td></tr>`).join('');
   app.innerHTML = `<section class="band piso"><div class="wrap">
     <div class="perfil">${avatarSVG(yo.avatar, 'Tu avatar')}<div>
       <h1>${esc(yo.nombre)}</h1><div class="nivel">${esc(niv[1])}</div>
@@ -483,7 +489,7 @@ function vistaRanking() {
   const sinJugar = Store.datos.players.filter(p => !Store.datos.attempts.some(a => a.playerId === p.id)).length;
   app.innerHTML = `<section class="band piso"><div class="wrap">
     <h1>Ranking de la escuela</h1>
-    <p style="color:#cfe2f4;max-width:60ch">Suma tu mejor Gran Corrida, tu mejor puntaje en cada mesón y el reto del Dr. C. Repetir solo cuenta si mejoras.</p>
+    <p style="color:#cfe2f4;max-width:60ch">Suma tu mejor partida de la Ruta, tu mejor puntaje en cada mesón y el reto del Dr. C. Repetir solo cuenta si mejoras.</p>
     <div class="filtros">${['Todas', ...CONFIG.SEDES].map(s => `<button aria-pressed="${s === filtroSede}" data-s="${esc(s)}">${s === 'Todas' ? 'Todas las sedes' : esc(s)}</button>`).join('')}</div>
     <div class="caja">${filas.length ? `<div class="scroll"><table><thead><tr><th>Puesto</th><th>Colaborador</th><th>Área</th><th class="n">Tubos</th><th class="n">Puntos</th></tr></thead><tbody>
       ${filas.map((x, i) => `<tr class="${x.p.id === yo?.id ? 'yo' : ''}"><td class="puesto">${i + 1}</td><td><span class="quien">${avatarSVG(x.p.avatar)}${esc(x.p.nombre)}${x.r.retoOk ? ' <span title="Superó el reto del Dr. C">' + sello(true, true).replace('<svg ', '<svg style="width:22px;height:22px;vertical-align:middle" ') + '</span>' : ''}</span></td><td>${esc(x.p.area || '')}</td><td class="n">${x.r.estrellas}</td><td class="n"><b>${x.r.puntos}</b></td></tr>`).join('')}
@@ -534,7 +540,7 @@ function vistaAdmin() {
   };
   const nom = id => D.players.find(p => p.id === id);
   $('#b-csv1').addEventListener('click', () => csv('partidas-juego-labmedico.csv', [['Fecha', 'Colaborador', 'Sede', 'Área', 'Mesón', 'Correctas', 'Total', 'Puntos', 'Tubos', 'Duración (s)'],
-    ...D.attempts.map(a => { const p = nom(a.playerId) || {}; return [a.fecha, p.nombre, p.sede, p.area, (a.station === 'reto' ? 'Reto del Dr. C' : a.station === 'fiesta' ? 'Gran Corrida' : EST[a.station]?.nombre), a.correct, a.total, a.score, a.stars, a.duracion]; })]));
+    ...D.attempts.map(a => { const p = nom(a.playerId) || {}; return [a.fecha, p.nombre, p.sede, p.area, (a.station === 'reto' ? 'Reto del Dr. C' : a.station === 'fiesta' ? 'Ruta del Conocimiento' : EST[a.station]?.nombre), a.correct, a.total, a.score, a.stars, a.duracion]; })]));
   $('#b-csv2').addEventListener('click', () => csv('resumen-colaboradores-labmedico.csv', [['Colaborador', 'Sede', 'Área', 'Puntos', 'Tubos', 'Partidas', 'Acierto %', 'Sesiones dominadas', 'Reto superado', ...ESTACIONES.map(e => 'Acierto ' + e.nombre)],
     ...filas.map(({ p, r }) => [p.nombre, p.sede, p.area, r.puntos, r.estrellas, r.ps.length, r.n ? pct(r.ok, r.n) : '', Object.values(r.sesiones).filter(v => v === 2).length, r.retoOk ? 'Sí' : 'No', ...ESTACIONES.map(e => r.porEst[e.id] ? pct(r.porEst[e.id].ok, r.porEst[e.id].n) : '')])]));
 }
@@ -552,7 +558,7 @@ function vistaEquipo(error) {
   app.innerHTML = `<section class="band piso"><div class="wrap bienv">
     <figure class="afiche"><img src="assets/drc-cuerpo.jpg" alt="El súper Dr. C con bata de Labmédico y un tubo de muestra en la mano" width="720" height="720">
       <figcaption class="globo"><strong>Hola, soy el súper Dr. C</strong>Este juego es solo para el equipo de Labmédico.</figcaption></figure>
-    <form class="panel" id="f-eq" novalidate><h1>La Gran Corrida del laboratorio</h1>
+    <form class="panel" id="f-eq" novalidate><h1>Ruta del Conocimiento</h1><p class="lema">Escuela de Formación Labmédico 2026</p>
       <p>Escribe el código del equipo. Te lo da la coordinación de la escuela y solo lo pides una vez en este equipo.</p>
       <div class="campo"><label for="eq">Código del equipo</label><input id="eq" autocomplete="off" autocapitalize="characters" placeholder="LAB-XXXXX" required></div>
       <p class="error" role="alert">${esc(error || "")}</p><button class="btn btn-pri">Continuar</button></form></div></section>`;
@@ -576,5 +582,6 @@ async function arrancar() {
     $("#b-re").addEventListener("click", arrancar);
   }
 }
+Musica.montarBoton($("#b-musica"));
 arrancar();
 }

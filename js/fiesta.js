@@ -1,5 +1,5 @@
 /* =====================================================================
-   La Gran Corrida del laboratorio: juego de tablero por rondas.
+   Ruta del Conocimiento: juego de tablero por rondas.
    Se lanza el dado, se avanza por el laboratorio, cada casilla hace algo,
    el Dr. C vende sellos de calidad y cada ronda cierra con un minijuego.
    Usa los ayudantes que app.js publica en window.LM.
@@ -81,19 +81,20 @@ const Fiesta = (() => {
   function vista(el) {
     raiz = el; vivo = true;
     if (E && E.fase !== 'fin') return pintarJuego();
+    Musica.tema('menu');
     const g = leerGuardada();
     const yo = LM.yo();
     let invitados = [];
     const nombres = Store.datos.players.filter(p => p.id !== yo.id).map(p => `<option value="${esc(p.nombre)}">`).join('');
     el.innerHTML = `<section class="band piso"><div class="wrap lobby">
       <div class="lobby-intro">
-        <h1>La Gran Corrida del laboratorio</h1>
+        <h1>Ruta del Conocimiento</h1><p class="lema">Escuela de Formación Labmédico 2026</p>
         <p>Lanza el dado y recorre el laboratorio. Las casillas dan reactivos, hacen preguntas de la escuela o traen sorpresas del Dr. C. Junta 20 reactivos y cómprale un sello de calidad cuando pases por su casilla. Cada ronda termina con un minijuego de laboratorio. Gana quien tenga más sellos.</p>
         ${tableroSVG(true)}
       </div>
       <form class="panel lobby-form" id="f-lobby" novalidate>
-        ${g ? `<div class="aviso" style="margin-bottom:16px">Tienes una corrida sin terminar (ronda ${g.ronda} de ${g.rondas}).<div class="acciones" style="margin-top:8px"><button type="button" class="btn btn-pri" id="b-seguir">Continuar corrida</button><button type="button" class="enlace" id="b-descartar">Descartarla</button></div></div>` : ''}
-        <h2>Nueva corrida</h2>
+        ${g ? `<div class="aviso" style="margin-bottom:16px">Tienes una partida sin terminar (ronda ${g.ronda} de ${g.rondas}).<div class="acciones" style="margin-top:8px"><button type="button" class="btn btn-pri" id="b-seguir">Continuar partida</button><button type="button" class="enlace" id="b-descartar">Descartarla</button></div></div>` : ''}
+        <h2>Nueva partida</h2>
         <fieldset class="lobby-modo"><legend>¿Cómo van a jugar?</legend>
           <label><input type="radio" name="modo" value="solo" checked> <span><b>Solo</b><br><small>Tú contra 3 compañeros que maneja el juego</small></span></label>
           <label><input type="radio" name="modo" value="grupo"> <span><b>En grupo, en este dispositivo</b><br><small>De 2 a 4 personas por turnos; ideal para proyectar</small></span></label>
@@ -103,7 +104,7 @@ const Fiesta = (() => {
           <div class="lobby-add">
             <div class="campo"><label for="g-nombre">Compañero</label><input id="g-nombre" list="g-nombres" autocomplete="off"><datalist id="g-nombres">${nombres}</datalist></div>
             <div class="campo"><label for="g-pin">Su clave</label><input id="g-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
-            <button type="button" class="btn btn-sec" id="b-add">Sumar a la corrida</button>
+            <button type="button" class="btn btn-sec" id="b-add">Sumar a la partida</button>
           </div>
           <p class="error" id="g-err" role="alert"></p>
           <label class="lobby-check"><input type="checkbox" id="g-cpu" checked> Completar con compañeros automáticos hasta 4</label>
@@ -112,7 +113,7 @@ const Fiesta = (() => {
           <label><input type="radio" name="rondas" value="5"> <span><b>Rápida</b><br><small>5 rondas, unos 12 minutos</small></span></label>
           <label><input type="radio" name="rondas" value="8" checked> <span><b>Normal</b><br><small>8 rondas, unos 20 minutos</small></span></label>
         </fieldset>
-        <button class="btn btn-oro" style="width:100%;margin-top:8px">Empezar la corrida</button>
+        <button class="btn btn-oro" style="width:100%;margin-top:8px">Empezar la partida</button>
       </form></div></section>`;
     const lista = () => { $('#lista-jug').innerHTML = [yo, ...invitados.map(x => x.player)].map((p, i) => `<li>${avatarSVG(p.avatar)}<span>${esc(p.nombre)}</span>${i ? `<button type="button" class="enlace" data-q="${i - 1}">Quitar</button>` : '<small>tú</small>'}</li>`).join('');
       raiz.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { invitados.splice(+b.dataset.q, 1); lista(); })); };
@@ -120,12 +121,12 @@ const Fiesta = (() => {
     raiz.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener('change', () => { $('#grupo').hidden = r.value !== 'grupo' || !r.checked; if (r.value === 'solo' && r.checked) $('#grupo').hidden = true; }));
     $('#b-add').addEventListener('click', async () => {
       const err = $('#g-err'), nombre = $('#g-nombre').value, pin = $('#g-pin').value;
-      if (invitados.length >= 3) { err.textContent = 'La corrida admite 4 jugadores.'; return; }
+      if (invitados.length >= 3) { err.textContent = 'La partida admite 4 jugadores.'; return; }
       if (!nombre.trim() || !pin) { err.textContent = 'Escribe el nombre y la clave del compañero.'; return; }
       err.textContent = 'Verificando…';
       try {
         const v = await Store.verificar(nombre, pin);
-        if (v.player.id === yo.id || invitados.some(x => x.player.id === v.player.id)) throw new Error('Esa persona ya está en la corrida.');
+        if (v.player.id === yo.id || invitados.some(x => x.player.id === v.player.id)) throw new Error('Esa persona ya está en la partida.');
         invitados.push(v); err.textContent = ''; $('#g-nombre').value = ''; $('#g-pin').value = ''; lista();
       } catch (e) { err.textContent = e.message; }
     });
@@ -147,7 +148,7 @@ const Fiesta = (() => {
   function iniciar(jug, rondas) {
     E = { dueño: LM.yo().id, jug, ronda: 1, rondas, turno: 0, sello: LUGARES_SELLO[Math.floor(Math.random() * LUGARES_SELLO.length)], fase: 'dado',
       usadas: [], ultimoMj: null, log: [], inicio: Date.now() };
-    log('Empieza la corrida. El orden de turnos se sorteó.');
+    log('Empieza la partida. El orden de turnos se sorteó.');
     guardar(); pintarJuego(); bucle();
   }
 
@@ -163,7 +164,7 @@ const Fiesta = (() => {
     const ruta = POS.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ') + ' Z';
     const banco = (x, y, cols) => `<g><rect x="${x}" y="${y}" width="250" height="64" rx="10" fill="#e9eff5" stroke="#9fb3c8" stroke-width="2"/>${cols.map((c, k) => `<circle cx="${x + 26 + k * 28}" cy="${y + 22}" r="8" fill="${c}" stroke="#fff" stroke-width="2"/>`).join('')}<rect x="${x + 16}" y="${y + 40}" width="218" height="10" rx="5" fill="#c4d1de"/></g>`;
     const caps = LM.ESTACIONES.map(e => e.tapa);
-    return `<svg class="tablero${mini ? ' mini' : ''}" viewBox="0 0 1000 643" role="img" aria-label="Tablero de la Gran Corrida: ${N} casillas alrededor del laboratorio">
+    return `<svg class="tablero${mini ? ' mini' : ''}" viewBox="0 0 1000 643" role="img" aria-label="Tablero de la Ruta del Conocimiento: ${N} casillas alrededor del laboratorio">
       <defs><pattern id="baldosa" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="#0d4378"/><path d="M48 0H0V48" fill="none" stroke="rgba(255,255,255,.07)"/></pattern>
       <clipPath id="clipdrc"><circle cx="500" cy="321" r="64"/></clipPath></defs>
       <rect width="1000" height="643" rx="26" fill="url(#baldosa)"/>
@@ -201,6 +202,7 @@ const Fiesta = (() => {
     $('#hud-log').innerHTML = E.log.slice(-4).map(t => `<li>${esc(t)}</li>`).join('');
   }
   function pintarJuego() {
+    Musica.tema('tablero');
     raiz.innerHTML = `<section class="band piso corrida-band"><div class="wrap corrida">
       <div class="tab-caja">${tableroSVG(false)}
         <ul class="leyenda-cas"><li><i style="background:#1aa7d9"></i>Ganas 3</li><li><i style="background:#c8323c"></i>Pierdes 3</li><li><i style="background:conic-gradient(#7b4fb0 0 33%,#2f9e5b 0 66%,#e0a91c 0)"></i>Pregunta del mesón (+5)</li><li><i style="background:#f2b632"></i>Evento del Dr. C</li><li><i style="background:#5d3fd3"></i>Duelo</li></ul></div>
@@ -209,7 +211,7 @@ const Fiesta = (() => {
         <button class="enlace" id="b-pausa" type="button">Pausar y volver después</button></aside>
     </div></section>`;
     pintarFichas(); pintarHUD();
-    $('#b-pausa').addEventListener('click', () => { guardar(); vivo = false; E = null; LM.toast('Corrida guardada. La encuentras al volver a la Gran Corrida.'); LM.irA('#laboratorio'); });
+    $('#b-pausa').addEventListener('click', () => { guardar(); vivo = false; E = null; LM.toast('Partida guardada. La encuentras al volver a la Ruta del Conocimiento.'); LM.irA('#laboratorio'); });
   }
   function log(t) { E.log.push(t); if (E.log.length > 30) E.log.shift(); pintarHUD(); }
   const accion = html => { const a = $('#accion'); if (a) a.innerHTML = html; return a; };
@@ -236,7 +238,7 @@ const Fiesta = (() => {
   async function tirarDado(j) {
     const n = 1 + Math.floor(Math.random() * 6);
     const a = accion(`<p class="acc-t">${mini(j)} ${esc(j.nombre)} lanza el dado</p><div id="dado-box">${cara(1)}</div>`);
-    if (!LM.reducido) for (let k = 0; k < 9; k++) { a.querySelector('#dado-box').innerHTML = cara(1 + Math.floor(Math.random() * 6)); await espera(70); }
+    if (!LM.reducido) for (let k = 0; k < 9; k++) { a.querySelector('#dado-box').innerHTML = cara(1 + Math.floor(Math.random() * 6)); Musica.sfx('dado'); await espera(70); }
     a.querySelector('#dado-box').innerHTML = cara(n);
     await espera(350);
     return n;
@@ -246,7 +248,7 @@ const Fiesta = (() => {
     for (let k = 0; k < Math.abs(pasos); k++) {
       if (!vivo) return;
       j.pos = (j.pos + dir + N) % N;
-      pintarFichas(); await espera(230);
+      pintarFichas(); Musica.sfx('paso'); await espera(230);
       if (revisaSello && dir > 0 && j.pos === E.sello) await ofrecerSello(j);
     }
   }
@@ -255,7 +257,7 @@ const Fiesta = (() => {
     const compra = j.cpu ? true : await elegir(`<div class="modal-drc"><img src="assets/drc-cara.jpg" alt="Dr. C"><div><h2>¿Un sello de calidad?</h2><p>${esc(j.nombre)}, tienes ${j.reactivos} reactivos. Te vendo un sello por ${COSTO_SELLO}.</p></div></div>`,
       [{ t: 'Comprar el sello', v: true, c: 'btn-oro' }, { t: 'Ahora no', v: false }]);
     if (!compra) return;
-    j.reactivos -= COSTO_SELLO; j.sellos++;
+    j.reactivos -= COSTO_SELLO; j.sellos++; Musica.sfx('sello');
     const otros = LUGARES_SELLO.filter(p => p !== E.sello);
     E.sello = otros[Math.floor(Math.random() * otros.length)];
     $('#g-sello').innerHTML = selloSVG();
@@ -283,6 +285,7 @@ const Fiesta = (() => {
         if (listo) return; listo = true; clearInterval(reloj);
         const ok = k !== null && ops[k].ok, ms = Date.now() - t0;
         j.items.push({ q: p.id, ok, ms }); j.preguntas++; if (ok) j.aciertos++;
+        Musica.sfx(ok ? 'acierto' : 'error');
         v.el.querySelectorAll('.op').forEach((b, i) => { b.disabled = true; if (ops[i].ok) b.classList.add('correcta'); else if (i === k) b.classList.add('erronea'); });
         v.el.querySelector('.mq-retro').innerHTML = `<div class="retro ${ok ? 'bien' : 'malo'}"><strong>${ok ? 'Correcto' : k === null ? 'Se acabó el tiempo' : 'Incorrecto'}</strong><p style="margin:.3em 0 0">${esc(p.e)}</p></div><div class="acciones"><span></span><button class="btn btn-pri" id="mq-ok">Continuar</button></div>`;
         const b = v.el.querySelector('#mq-ok'); b.focus(); b.addEventListener('click', () => { v.cerrar(); log(`${j.nombre} ${ok ? 'acertó' : 'falló'} una pregunta de ${e.nombre}.`); res(ok); });
@@ -355,6 +358,7 @@ const Fiesta = (() => {
     const r = v.el.querySelector('.ruleta');
     if (!LM.reducido) for (let k = 0; k < 12; k++) { r.textContent = MINIJUEGOS[k % MINIJUEGOS.length].nombre; await espera(90); }
     r.textContent = mj.nombre; await espera(700); v.cerrar();
+    Musica.tema('minijuego');
     const res = [];
     for (const j of E.jug) {
       if (!vivo) return;
@@ -365,7 +369,8 @@ const Fiesta = (() => {
     const premios = [10, 5, 2, 0];
     let lugar = 0;
     res.forEach((x, i) => { if (i && x.p < res[i - 1].p) lugar = i; x.lugar = lugar; x.premio = x.p > 0 ? premios[lugar] : 0; x.j.reactivos += x.premio; x.j.mjPuntos += x.p; if (lugar === 0 && x.p > 0) x.j.mjGanados++; });
-    await elegir(`<h2>${esc(mj.nombre)}: resultados</h2><ol class="res-mj">${res.map(x => `<li>${mini(x.j)}<span>${esc(x.j.nombre)}</span><b>${x.p} pts</b><span class="premio">+${x.premio} ${icoReact}</span></li>`).join('')}</ol>`, [{ t: 'Seguir la corrida', v: 1, c: 'btn-pri' }]);
+    Musica.tema('tablero'); Musica.sfx('premio');
+    await elegir(`<h2>${esc(mj.nombre)}: resultados</h2><ol class="res-mj">${res.map(x => `<li>${mini(x.j)}<span>${esc(x.j.nombre)}</span><b>${x.p} pts</b><span class="premio">+${x.premio} ${icoReact}</span></li>`).join('')}</ol>`, [{ t: 'Seguir la partida', v: 1, c: 'btn-pri' }]);
     log(`${res[0].j.nombre} ganó el minijuego ${mj.nombre}.`);
     pintarHUD(); guardar();
   }
@@ -385,11 +390,11 @@ const Fiesta = (() => {
         const items = [];
         const restante = () => Math.max(0, Math.round(mj.seg - (Date.now() - t0) / 1000));
         const api = {
-          sumar(n) { puntos = Math.max(0, puntos + n); pts.textContent = puntos + ' pts'; },
+          sumar(n) { if (n) Musica.sfx(n > 0 ? 'clic' : 'error'); puntos = Math.max(0, puntos + n); pts.textContent = puntos + ' pts'; },
           item(id, s, ok) { items.push({ q: 'mg-' + id, s, ok, ms: 0 }); },
           vivo: () => activo, restante,
           fin(msg) {
-            if (!activo) return; activo = false; clearInterval(reloj); hook?.alAcabar?.();
+            if (!activo) return; activo = false; clearInterval(reloj); hook?.alAcabar?.(); Musica.sfx('premio');
             const cap = document.createElement('div'); cap.className = 'mj-final';
             cap.innerHTML = `<p class="cuenta">${esc(msg || '¡Tiempo!')}</p><p>${esc(j.nombre)} hizo <b>${puntos} puntos</b>.</p><button class="btn btn-pri">Continuar</button>`;
             cuerpo.append(cap); const b = cap.querySelector('button'); b.focus();
@@ -406,6 +411,7 @@ const Fiesta = (() => {
   // ---------- Final ----------
   async function final() {
     E.fase = 'fin';
+    Musica.tema('fanfarria');
     const bonos = [];
     const maxMj = Math.max(...E.jug.map(j => j.mjGanados)), maxAc = Math.max(...E.jug.map(j => j.aciertos));
     if (maxMj > 0) E.jug.filter(j => j.mjGanados === maxMj).forEach(j => { j.sellos++; bonos.push(`${j.nombre}: sello por ganar más minijuegos (${maxMj}).`); });
@@ -423,12 +429,12 @@ const Fiesta = (() => {
     }
     const podio = orden.slice(0, 3);
     raiz.innerHTML = `<section class="band piso"><div class="wrap final-corrida">
-      <h1>${esc(orden[0].nombre)} gana la Gran Corrida</h1>
+      <h1>${esc(orden[0].nombre)} gana la Ruta del Conocimiento</h1>
       <div class="podio">${[podio[1], podio[0], podio[2]].filter(Boolean).map(j => `<div class="podio-p p${j.puesto}">${avatarSVG(j.avatar, j.nombre)}<b>${esc(j.nombre)}</b><span>${j.sellos} ${j.sellos === 1 ? 'sello' : 'sellos'}, ${j.reactivos} reactivos</span><div class="podio-base">${j.puesto}</div></div>`).join('')}</div>
       <div class="dos"><div class="caja"><h2>Tabla final</h2><div class="scroll"><table><thead><tr><th>Puesto</th><th>Jugador</th><th class="n">Sellos</th><th class="n">Reactivos</th><th class="n">Preguntas</th><th class="n">Minijuegos ganados</th></tr></thead><tbody>
         ${orden.map(j => `<tr><td class="puesto">${j.puesto}</td><td><span class="quien">${avatarSVG(j.avatar)}${esc(j.nombre)}</span></td><td class="n">${j.sellos}</td><td class="n">${j.reactivos}</td><td class="n">${j.aciertos}/${j.preguntas}</td><td class="n">${j.mjGanados}</td></tr>`).join('')}</tbody></table></div></div>
         <div class="caja"><h2>Sellos de bonificación</h2>${bonos.length ? `<ul>${bonos.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : '<p>Nadie ganó bonificaciones.</p>'}<p class="nota" id="fin-guardado">Guardando resultados…</p>
-        <div class="acciones"><button class="btn btn-oro" id="b-otra">Jugar otra corrida</button><a class="btn btn-sec" href="#avance">Ver mi avance</a></div></div></div>
+        <div class="acciones"><button class="btn btn-oro" id="b-otra">Jugar otra partida</button><a class="btn btn-sec" href="#avance">Ver mi avance</a></div></div></div>
     </div></section>`;
     $('#b-otra').addEventListener('click', () => { E = null; vista(raiz); });
     const r = await Promise.all(guardados);
