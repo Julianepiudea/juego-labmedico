@@ -1,9 +1,12 @@
-# Turno en el laboratorio · Juego de la Escuela de Formación Labmédico 2026
+# La Gran Corrida del laboratorio · Juego de la Escuela de Formación Labmédico 2026
 
 Juego web para que las ~40 personas del equipo demuestren lo aprendido en las 35 sesiones
-del cronograma 2026. Cada colaborador crea su avatar, recorre 9 mesones del laboratorio
-(uno por línea temática), llena tubos (estrellas) y, al completar 5 mesones, enfrenta el
-reto final del Dr. C. La coordinación ve las métricas de todos en el **Panel de la escuela**.
+del cronograma 2026. El modo principal es **La Gran Corrida**: un juego de tablero por
+turnos, para jugar solo contra compañeros automáticos o en grupo en un mismo computador,
+con dado, casillas de preguntas por mesón, eventos del Dr. C, duelos y un minijuego al
+final de cada ronda. Además está el **Entrenamiento** por mesones y el reto final del Dr. C.
+Cada colaborador crea su avatar (y puede ponerle su foto). La coordinación ve las métricas
+de todos en el **Panel de la escuela**.
 
 ## Estructura
 
@@ -14,6 +17,8 @@ js/config.js          ← Configuración: URL de la hoja, clave del panel, regla
 js/data.js            ← Banco de sesiones y preguntas (editar aquí)
 js/avatar.js          Creador de avatares (SVG)
 js/store.js           Guardado: hoja de Google o modo local
+js/minijuegos.js      Los 6 minijuegos y sus datos (editar aquí)
+js/fiesta.js          La Gran Corrida: tablero, turnos, eventos y final
 js/app.js             Lógica del juego
 apps-script/Code.gs   Backend para Google Sheets
 assets/               Logo y fotos del Dr. C
@@ -43,7 +48,11 @@ y no hay ranking compartido. Sirve para probar.
 4. Autoriza los permisos y copia la **URL de la aplicación web** (termina en `/exec`).
 5. Pégala en `js/config.js`, en `API_URL: 'https://script.google.com/macros/s/.../exec'`,
    y sube el cambio a GitHub.
-6. Las pestañas **Jugadores** y **Partidas** se crean solas con la primera partida.
+6. Las pestañas **Jugadores**, **Partidas** y **Config** se crean solas.
+7. **Código del equipo**: en la pestaña **Config**, celda **B1**, aparece un código como
+   `LAB-7KQ2M`. Cada persona lo escribe una vez al abrir el juego. Sin él, la hoja no
+   entrega nombres, fotos ni partidas (el repositorio y la URL son públicos). Para
+   cambiarlo, escriban otro en B1; todos tendrán que digitar el nuevo.
 
 Si después cambias `Code.gs`, usa **Implementar → Gestionar implementaciones → Editar →
 Nueva versión** para que la URL siga siendo la misma.
@@ -61,6 +70,19 @@ Nueva versión** para que la URL siga siendo la misma.
 
 ## Cómo se juega y qué se mide
 
+- **La Gran Corrida** (5 u 8 rondas): cada turno se lanza el dado y se avanza por un
+  tablero de 26 casillas. Casillas azules dan 3 reactivos, rojas quitan 3; las de color
+  de un mesón hacen una pregunta de esa línea (+5); las amarillas traen un evento del
+  Dr. C; las moradas, un duelo de pregunta contra otro jugador. Al pasar por el sello de
+  calidad se compra por 20 reactivos y cambia de lugar. En la última ronda todo vale
+  doble. Cada ronda termina con un minijuego: paso a paso, residuos, microscopio, banco
+  de sangre, memoria de la escuela o arma el prompt. Gana quien tenga más sellos; al
+  final se reparten sellos de bonificación.
+- Los compañeros automáticos son colaboradores reales: aciertan según su desempeño en
+  el juego. En modo grupo, cada persona entra con su clave y su partida se guarda a su nombre.
+- **Puntaje de la corrida**: 50 por acierto + 100 por sello + 200 si ganas. Cuenta tu mejor
+  corrida en el ranking. Cada respuesta (preguntas y minijuegos) alimenta las métricas por
+  sesión y por mesón.
 - **Mesón**: 5 preguntas de su línea temática, 30 s cada una. Acierto = 100 pts + hasta
   50 pts por rapidez + 25 pts por racha de 3 o más. La pista del Dr. C quita dos opciones
   (una vez por ronda) y anula el bono de rapidez de esa pregunta.
@@ -77,7 +99,8 @@ Nueva versión** para que la URL siga siendo la misma.
 ## Datos y privacidad
 
 Cada persona entra con su nombre y una clave de 4 a 6 números. La clave se convierte en una huella
-(SHA-256) y nunca se guarda en texto plano. Si alguien olvida su clave, borra su fila en
+(SHA-256) y nunca se guarda en texto plano. La foto del avatar es opcional; se recorta y
+se guarda pequeña (160×160) en la hoja, y solo la ven quienes tienen el código del equipo. Si alguien olvida su clave, borra su fila en
 la pestaña **Jugadores** y la persona se registra de nuevo (sus partidas anteriores quedan
 en **Partidas** con el id viejo).
 

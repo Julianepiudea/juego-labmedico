@@ -46,31 +46,34 @@ const NIVELES = [[0, 'Aprendiz de turno'], [800, 'Analista en formación'], [200
 
 function resumen(pid) {
   const ps = Store.datos.attempts.filter(a => a.playerId === pid).sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const est = {}; let reto = null, retoOk = false, maxRacha = 0, rapidas = 0;
+  const est = {}; let reto = null, retoOk = false, maxRacha = 0, rapidas = 0, fiesta = null, corridas = 0, victorias = 0;
   const resp = {};
   for (const a of ps) {
-    maxRacha = Math.max(maxRacha, a.maxRacha || 0);
-    if (a.station === 'reto') { if (!reto || a.score > reto.score) reto = a; if (a.correct / a.total >= .75) retoOk = true; }
+    if (a.station === 'fiesta') { corridas++; if (a.maxRacha === 1) victorias++; if (!fiesta || a.score > fiesta.score) fiesta = a; }
+    else maxRacha = Math.max(maxRacha, a.maxRacha || 0);
+    if (a.station === 'fiesta') { /* se suma aparte */ }
+    else if (a.station === 'reto') { if (!reto || a.score > reto.score) reto = a; if (a.correct / a.total >= .75) retoOk = true; }
     else { const e = est[a.station] ||= { score: 0, stars: 0, partidas: 0 }; e.score = Math.max(e.score, a.score); e.stars = Math.max(e.stars, a.stars); e.partidas++; }
     for (const r of a.answers || []) {
-      const x = resp[r.q] ||= { ok: 0, n: 0, ultimoOk: false };
+      const x = resp[r.q] ||= { ok: 0, n: 0, ultimoOk: false, s: r.s };
       x.n++; if (r.ok) x.ok++; x.ultimoOk = r.ok;
       if (r.ok && r.ms < 5000) rapidas++;
     }
   }
   const porEst = {}; let ok = 0, n = 0;
-  for (const [q, x] of Object.entries(resp)) { const p = PREG[q]; if (!p) continue; const e = porEst[p.st] ||= { ok: 0, n: 0 }; e.ok += x.ok; e.n += x.n; ok += x.ok; n += x.n; }
+  for (const [q, x] of Object.entries(resp)) { const st = PREG[q]?.st || SES[x.s]?.st; if (!st) continue; const e = porEst[st] ||= { ok: 0, n: 0 }; e.ok += x.ok; e.n += x.n; ok += x.ok; n += x.n; }
   // sesión dominada: al menos 2 preguntas distintas acertadas (o todas si tiene menos)
   const sesiones = {};
   for (const s of SESIONES) {
-    const qs = PREGUNTAS.filter(p => p.s === s.n), bien = qs.filter(p => resp[p.id]?.ok).length;
+    const qs = PREGUNTAS.filter(p => p.s === s.n), mj = Object.entries(resp).filter(([q, x]) => !PREG[q] && x.s === s.n && x.ok).length;
+    const bien = qs.filter(p => resp[p.id]?.ok).length + mj;
     sesiones[s.n] = bien >= Math.min(2, qs.length) ? 2 : bien > 0 ? 1 : 0;
   }
   const estrellas = Object.values(est).reduce((t, e) => t + e.stars, 0);
-  const puntos = Object.values(est).reduce((t, e) => t + e.score, 0) + (reto ? reto.score : 0);
+  const puntos = Object.values(est).reduce((t, e) => t + e.score, 0) + (reto ? reto.score : 0) + (fiesta ? fiesta.score : 0);
   const dias = new Set(ps.map(a => a.fecha.slice(0, 10))).size;
   const nivelIdx = NIVELES.reduce((k, l, i) => puntos >= l[0] ? i : k, 0);
-  return { ps, est, reto, retoOk, resp, porEst, ok, n, sesiones, estrellas, puntos, dias, maxRacha, rapidas, nivelIdx,
+  return { ps, est, reto, retoOk, fiesta, corridas, victorias, resp, porEst, ok, n, sesiones, estrellas, puntos, dias, maxRacha, rapidas, nivelIdx,
     mesonesConTubo: Object.values(est).filter(e => e.stars > 0).length };
 }
 
@@ -84,7 +87,9 @@ function insignias(r) {
     ['Aprobado por el Dr. C', 'Supera el reto final', r.retoOk],
     ['Constancia', 'Juega en 5 días distintos', r.dias >= 5],
     ['Manos rápidas', '10 aciertos en menos de 5 segundos', r.rapidas >= 10],
-    ['Año completo', 'Domina 25 sesiones de la escuela', dom >= 25]
+    ['Año completo', 'Domina 25 sesiones de la escuela', dom >= 25],
+    ['A la carrera', 'Juega tu primera Gran Corrida', r.corridas > 0],
+    ['Campeón de la corrida', 'Gana una Gran Corrida', r.victorias > 0]
   ];
 }
 const sello = (ok, oro) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l5 4 6-1 2 6 6 3-2 6 3 5-5 4v6l-6 2-3 5-6-2-6 2-3-5-6-2v-6l-5-4 3-5-2-6 6-3 2-6 6 1z" fill="${ok ? (oro ? '#f2b632' : '#1aa7d9') : '#c4ced8'}"/><path d="M20 14h8M21 14v14a3 3 0 0 0 6 0V14" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M21 22h6v6a3 3 0 0 1-6 0z" fill="#fff"/></svg>`;
@@ -99,7 +104,7 @@ function pintarCabecera() {
   const nav = $('#nav'), menu = $('#menu');
   nav.hidden = !yo; menu.hidden = !yo;
   if (yo) $('#chip').innerHTML = avatarSVG(yo.avatar) + `<span>${esc(yo.nombre.split(' ')[0])}</span>`;
-  const ruta = location.hash || '#laboratorio';
+  const ruta = location.hash || '#corrida';
   nav.querySelectorAll('a').forEach(a => { if (a.getAttribute('href') === ruta) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#modo').textContent = Store.remoto ? 'Progreso guardado en la hoja compartida de la escuela.' : 'Modo local: el progreso se guarda solo en este navegador.';
 }
@@ -107,6 +112,7 @@ function irA(h) { if (location.hash === h) render(); else location.hash = h; }
 
 // ---------- Router ----------
 function render() {
+  if (window.Fiesta) Fiesta.detener();
   detenerReloj();
   juego = null;
   const r = location.hash || '';
@@ -118,7 +124,8 @@ function render() {
   if (!yo) return vistaBienvenida();
   if (r === '#avatar') return vistaEditor(false);
   if (r === '#avance') return vistaAvance();
-  return vistaMapa();
+  if (r === '#laboratorio') return vistaMapa();
+  return Fiesta.vista(app);
 }
 
 // ---------- Bienvenida ----------
@@ -126,22 +133,22 @@ function vistaBienvenida() {
   const nombres = Store.datos.players.map(p => `<option value="${esc(p.nombre)}">`).join('');
   app.innerHTML = `<section class="band piso"><div class="wrap bienv">
     <figure class="afiche"><img src="assets/drc-cuerpo.jpg" alt="El súper Dr. C con bata de Labmédico y un tubo de muestra en la mano" width="720" height="720">
-      <figcaption class="globo"><strong>Hola, soy el súper Dr. C</strong>Este año vimos ${SESIONES.length} sesiones en la escuela de formación. Entra a tu turno y demuéstrame cuánto aprendiste.</figcaption></figure>
+      <figcaption class="globo"><strong>Hola, soy el súper Dr. C</strong>Te reto a la Gran Corrida del laboratorio: dado, casillas, duelos y minijuegos con todo lo que vimos en la escuela este año.</figcaption></figure>
     <div class="panel">
-      <h1>Turno en el laboratorio</h1>
-      <p>El juego de la Escuela de Formación en Laboratorio 2026: ${ESTACIONES.length} mesones, ${PREGUNTAS.length} preguntas y el reto final del Dr. C.</p>
+      <h1>La Gran Corrida del laboratorio</h1>
+      <p>El juego de la Escuela de Formación en Laboratorio 2026. Juega solo o en grupo, gana sellos de calidad y entrena en los ${ESTACIONES.length} mesones.</p>
       <div class="tabs" role="tablist"><button role="tab" id="t-entrar" aria-selected="true" aria-controls="p-entrar">Entrar</button><button role="tab" id="t-nuevo" aria-selected="false" aria-controls="p-nuevo">Soy nuevo</button></div>
       <form id="p-entrar" role="tabpanel" aria-labelledby="t-entrar" novalidate>
         <div class="campo"><label for="f-nombre">Tu nombre</label><input id="f-nombre" list="l-nombres" autocomplete="name" required><datalist id="l-nombres">${nombres}</datalist></div>
         <div class="campo"><label for="f-pin">Tu clave</label><input id="f-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></div>
         <p class="error" id="f-error" role="alert"></p>
-        <button class="btn btn-pri" type="submit">Entrar al turno</button>
+        <button class="btn btn-pri" type="submit">Entrar al juego</button>
       </form>
       <div id="p-nuevo" role="tabpanel" aria-labelledby="t-nuevo" hidden>
-        <p>Crea tu jugador una sola vez: escoge cómo se ve tu avatar, tu sede y una clave de 4 a 6 números para entrar desde cualquier equipo.</p>
+        <p>Crea tu jugador una sola vez: arma tu avatar o súbele tu foto, escoge tu sede y una clave de 4 a 6 números para entrar desde cualquier equipo.</p>
         <a class="btn btn-pri" href="#crear">Crear mi avatar</a>
       </div>
-      ${Store.remoto ? '' : '<p class="aviso" style="margin-top:18px">Modo local: el progreso se guarda solo en este navegador. Para el ranking compartido, conecten la hoja de Google (ver README).</p>'}
+      ${Store.remoto ? '' : '<p class="aviso" style="margin-top:18px">Modo local: el progreso se guarda solo en este navegador.</p>'}
     </div></div></section>`;
   const tabs = [['#t-entrar', '#p-entrar'], ['#t-nuevo', '#p-nuevo']];
   tabs.forEach(([t, p]) => $(t).addEventListener('click', () => tabs.forEach(([t2, p2]) => { $(t2).setAttribute('aria-selected', t2 === t); $(p2).hidden = p2 !== p; })));
@@ -150,28 +157,29 @@ function vistaBienvenida() {
     const nombre = $('#f-nombre').value, pin = $('#f-pin').value, err = $('#f-error');
     if (!nombre.trim() || !pin) { err.textContent = 'Escribe tu nombre y tu clave.'; return; }
     err.textContent = 'Verificando…';
-    try { yo = await Store.entrar(nombre, pin); err.textContent = ''; irA('#laboratorio'); }
+    try { yo = await Store.entrar(nombre, pin); err.textContent = ''; irA('#corrida'); }
     catch (e) { err.textContent = e.message; }
   });
 }
 
 // ---------- Editor de avatar ----------
+const SIN_FOTO = ['piel', 'pelo', 'colorPelo', 'ojos', 'boca', 'barba', 'gafas'];   // opciones que no aplican con foto
 function vistaEditor(registro) {
   if (!registro && !yo) return irA('');
   let av = registro ? avatarAleatorio() : { ...avatarSeguro(yo.avatar) };
-  const grupos = Object.entries(AV_OPC).map(([k, g]) => `<fieldset class="grupo" style="border:0"><h3><legend>${g.titulo}</legend></h3><div class="opts" data-k="${k}">${g.valores.map(v => {
+  const grupos = Object.entries(AV_OPC).map(([k, g]) => `<fieldset class="grupo" data-g="${k}" style="border:0"><h3><legend>${g.titulo}</legend></h3><div class="opts" data-k="${k}">${g.valores.map(v => {
     const [val, txt] = Array.isArray(v) ? v : [v, ''];
     return g.tipo === 'color' ? `<button type="button" class="muestra" style="background:${val}" data-v="${val}" aria-label="${g.titulo} ${AV_OPC[k].valores.indexOf(v) + 1}"></button>` : `<button type="button" data-v="${val}">${txt}</button>`;
   }).join('')}</div></fieldset>`).join('');
   const opt = (arr, sel) => arr.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
   app.innerHTML = `<section class="band piso"><div class="wrap">
-    <div class="cab-mapa"><div><h1>${registro ? 'Crea tu jugador' : 'Edita tu avatar'}</h1><p>${registro ? 'Así te verán tus compañeros en el ranking. Puedes cambiarlo cuando quieras.' : 'Los cambios se ven de una vez en el ranking.'}</p></div>
+    <div class="cab-mapa"><div><h1>${registro ? 'Crea tu jugador' : 'Edita tu avatar'}</h1><p>${registro ? 'Así te verán tus compañeros en el tablero y en el ranking. Puedes cambiarlo cuando quieras.' : 'Los cambios se ven de una vez en el tablero y en el ranking.'}</p></div>
     <button class="btn btn-sec" type="button" id="b-azar">Probar uno al azar</button></div>
     <form class="editor" id="f-av" novalidate>
       <div class="vista"><div id="prev"></div><div class="nombre" id="prev-nombre">${registro ? 'Tu nombre' : esc(yo.nombre)}</div>
         <p class="error" id="av-error" role="alert"></p>
         <button class="btn btn-pri" type="submit" style="width:100%">${registro ? 'Crear jugador y entrar' : 'Guardar avatar'}</button>
-        ${registro ? '<p class="nota" style="margin-top:10px">¿Ya tienes jugador? <a href="#inicio">Entra aquí</a>.</p>' : '<p><a class="enlace" href="#laboratorio">Volver sin guardar</a></p>'}</div>
+        ${registro ? '<p class="nota" style="margin-top:10px">¿Ya tienes jugador? <a href="#inicio">Entra aquí</a>.</p>' : '<p><a class="enlace" href="#corrida">Volver sin guardar</a></p>'}</div>
       <div>
         <div class="grupo"><h3>Tus datos</h3><div class="datos">
           ${registro ? `<div class="campo"><label for="r-nombre">Nombre y apellido</label><input id="r-nombre" autocomplete="name" maxlength="40" required></div>
@@ -179,16 +187,67 @@ function vistaEditor(registro) {
           <div class="campo"><label for="r-sede">Sede</label><select id="r-sede">${opt(CONFIG.SEDES, yo?.sede)}</select></div>
           <div class="campo"><label for="r-area">Área</label><select id="r-area">${opt(CONFIG.AREAS, yo?.area)}</select></div>
         </div></div>
+        <div class="grupo" id="g-foto"><h3>Tu foto (opcional)</h3>
+          <p class="nota" style="margin-top:0">Pon tu cara en el avatar. Sirve una selfie con buena luz. Solo la ven tus compañeros que tienen el código del equipo.</p>
+          <div id="foto-acc" class="acciones" style="justify-content:flex-start;margin-top:0">
+            <label class="btn btn-sec" for="foto-in">Subir o tomar foto</label><input id="foto-in" type="file" accept="image/*" class="oculto">
+            <button type="button" class="btn btn-sec" id="foto-quitar" hidden>Quitar foto</button></div>
+          <div id="recorte" hidden><canvas id="rc" width="260" height="260" aria-label="Arrastra para ubicar tu cara dentro del círculo"></canvas>
+            <div class="campo" style="max-width:260px"><label for="rc-zoom">Acercar</label><input id="rc-zoom" type="range" min="1" max="3" step="0.01" value="1"></div>
+            <p class="nota">Arrastra la foto para centrar tu cara en el círculo.</p>
+            <div class="acciones" style="justify-content:flex-start"><button type="button" class="btn btn-pri" id="rc-usar">Usar esta foto</button><button type="button" class="enlace" id="rc-cancelar">Cancelar</button></div></div>
+        </div>
         ${grupos}
       </div></form></div></section>`;
   const pintar = () => {
     $('#prev').innerHTML = avatarSVG(av, 'Vista previa de tu avatar');
     app.querySelectorAll('.opts').forEach(o => o.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === av[o.dataset.k])));
+    SIN_FOTO.forEach(k => { const g = app.querySelector(`[data-g="${k}"]`); if (g) g.hidden = !!av.foto; });
+    $('#foto-quitar').hidden = !av.foto;
   };
   pintar();
   app.querySelectorAll('.opts').forEach(o => o.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; av[o.dataset.k] = b.dataset.v; pintar(); }));
-  $('#b-azar').addEventListener('click', () => { av = avatarAleatorio(); pintar(); });
+  $('#b-azar').addEventListener('click', () => { av = { ...avatarAleatorio(), ...(av.foto ? { foto: av.foto } : {}) }; pintar(); });
+  $('#foto-quitar').addEventListener('click', () => { delete av.foto; pintar(); });
   if (registro) $('#r-nombre').addEventListener('input', e => { $('#prev-nombre').textContent = e.target.value || 'Tu nombre'; });
+
+  // --- recorte de la foto: arrastrar y acercar dentro de un círculo ---
+  const cv = $('#rc'), cx = cv.getContext('2d');
+  let img = null, zoom = 1, ox = 0, oy = 0, arr = null;
+  const dibujar = () => {
+    const W = cv.width, base = Math.max(W / img.width, W / img.height) * zoom, w = img.width * base, h = img.height * base;
+    ox = Math.min(0, Math.max(W - w, ox)); oy = Math.min(0, Math.max(W - h, oy));
+    cx.clearRect(0, 0, W, W); cx.drawImage(img, ox, oy, w, h);
+    cx.save(); cx.fillStyle = 'rgba(11,58,110,.6)'; cx.beginPath(); cx.rect(0, 0, W, W); cx.arc(W / 2, W / 2, W / 2 - 6, 0, Math.PI * 2, true); cx.fill('evenodd');
+    cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(W / 2, W / 2, W / 2 - 6, 0, Math.PI * 2); cx.stroke(); cx.restore();
+  };
+  $('#foto-in').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (!f.type.startsWith('image/')) { $('#av-error').textContent = 'Ese archivo no es una imagen. Escoge una foto JPG o PNG.'; return; }
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { img = im; zoom = 1; $('#rc-zoom').value = 1; const W = cv.width, b = Math.max(W / im.width, W / im.height); ox = (W - im.width * b) / 2; oy = (W - im.height * b) / 2; $('#recorte').hidden = false; dibujar(); URL.revokeObjectURL(url); };
+    im.onerror = () => { $('#av-error').textContent = 'No se pudo abrir la foto. Prueba con otra en formato JPG o PNG.'; };
+    im.src = url; e.target.value = '';
+  });
+  $('#rc-zoom').addEventListener('input', e => {
+    if (!img) return; const W = cv.width, viejo = zoom; zoom = +e.target.value;
+    ox = W / 2 - (W / 2 - ox) * zoom / viejo; oy = W / 2 - (W / 2 - oy) * zoom / viejo; dibujar();
+  });
+  cv.addEventListener('pointerdown', e => { if (!img) return; arr = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!arr) return; const k = cv.width / cv.clientWidth; ox += (e.clientX - arr[0]) * k; oy += (e.clientY - arr[1]) * k; arr = [e.clientX, e.clientY]; dibujar(); });
+  cv.addEventListener('pointerup', () => { arr = null; });
+  cv.addEventListener('keydown', e => { const m = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[e.key]; if (m && img) { e.preventDefault(); ox += m[0]; oy += m[1]; dibujar(); } });
+  cv.tabIndex = 0;
+  $('#rc-cancelar').addEventListener('click', () => { img = null; $('#recorte').hidden = true; });
+  $('#rc-usar').addEventListener('click', () => {
+    const S = 168, out = document.createElement('canvas'); out.width = out.height = S;
+    const o = out.getContext('2d'), W = cv.width, base = Math.max(W / img.width, W / img.height) * zoom, k = S / W;
+    o.fillStyle = '#fff'; o.fillRect(0, 0, S, S); o.drawImage(img, ox * k, oy * k, img.width * base * k, img.height * base * k);
+    let q = .82, data = out.toDataURL('image/jpeg', q);
+    while (data.length > 30000 && q > .4) { q -= .1; data = out.toDataURL('image/jpeg', q); }
+    av.foto = data; img = null; $('#recorte').hidden = true; pintar();
+  });
+
   $('#f-av').addEventListener('submit', async ev => {
     ev.preventDefault();
     const err = $('#av-error'), sede = $('#r-sede').value, area = $('#r-area').value;
@@ -199,13 +258,13 @@ function vistaEditor(registro) {
         if (!/^\d{4,6}$/.test(pin)) throw new Error('La clave debe tener de 4 a 6 números.');
         err.textContent = 'Creando tu jugador…';
         yo = await Store.registrar({ nombre, pin, sede, area, avatar: av });
-        toast('Jugador creado. ¡Bienvenido al turno!');
+        toast('Jugador creado. ¡Bienvenido a la corrida!');
       } else {
         err.textContent = 'Guardando…';
         yo = await Store.actualizarJugador({ avatar: av, sede, area });
         toast('Avatar guardado');
       }
-      irA('#laboratorio');
+      irA('#corrida');
     } catch (e) { err.textContent = e.message; }
   });
 }
@@ -223,8 +282,8 @@ function vistaMapa() {
       <span class="pie">${gradilla(3, 0, e.tapa).replace('class="gradilla ', `data-llenar="${x ? x.stars : 0}" class="gradilla `)}<span class="pts">${x ? 'Mejor: ' + x.score + ' pts' : 'Sin jugar'}</span></span></button>`;
   }).join('');
   app.innerHTML = `<section class="band piso"><div class="wrap">
-    <div class="cab-mapa"><div><h1>Tu turno en el laboratorio</h1>
-      <p>Escoge un mesón. Cada uno trae ${CONFIG.PREGUNTAS_POR_RONDA} preguntas de las sesiones de su área; cada tubo lleno es una estrella.</p></div>
+    <div class="cab-mapa"><div><h1>Entrenamiento por mesones</h1>
+      <p>Practica antes de la corrida. Escoge un mesón. Cada uno trae ${CONFIG.PREGUNTAS_POR_RONDA} preguntas de las sesiones de su área; cada tubo lleno es una estrella.</p></div>
       <div class="cifras" style="margin:0"><div><b>${r.puntos}</b>puntos</div><div><b>${r.estrellas}/${ESTACIONES.length * 3}</b>tubos llenos</div><div><b>${esc(NIVELES[r.nivelIdx][1])}</b>tu nivel</div></div></div>
     <div class="planta">${mesones}
       <div class="oficina"><img src="assets/drc-cara.jpg" alt="Dr. C" width="120" height="120">
@@ -397,7 +456,7 @@ function vistaAvance() {
   const barras = ESTACIONES.map(e => { const x = r.porEst[e.id], v = x ? pct(x.ok, x.n) : null;
     return `<div class="fila-barra" style="--tapa:${e.tapa}"><span>${esc(e.nombre)}</span><span class="riel"><i style="width:${v ?? 0}%"></i></span><span class="num">${v === null ? '–' : v + '%'}</span></div>`; }).join('');
   const ins = insignias(r).map(([t, d, ok], i) => `<div class="insignia${ok ? '' : ' no'}">${sello(ok, i === 4)}<span><b>${t}</b>${d}</span></div>`).join('');
-  const hist = [...r.ps].reverse().slice(0, 12).map(a => `<tr><td>${fechaCorta(a.fecha)}</td><td>${a.station === 'reto' ? 'Reto del Dr. C' : esc(EST[a.station]?.nombre)}</td><td class="n">${a.correct}/${a.total}</td><td class="n">${a.score}</td></tr>`).join('');
+  const hist = [...r.ps].reverse().slice(0, 12).map(a => `<tr><td>${fechaCorta(a.fecha)}</td><td>${esc((a.station === 'reto' ? 'Reto del Dr. C' : a.station === 'fiesta' ? 'Gran Corrida' : EST[a.station]?.nombre))}</td><td class="n">${a.correct}/${a.total}</td><td class="n">${a.score}</td></tr>`).join('');
   app.innerHTML = `<section class="band piso"><div class="wrap">
     <div class="perfil">${avatarSVG(yo.avatar, 'Tu avatar')}<div>
       <h1>${esc(yo.nombre)}</h1><div class="nivel">${esc(niv[1])}</div>
@@ -423,8 +482,8 @@ function vistaRanking() {
     .sort((a, b) => b.r.puntos - a.r.puntos || b.r.estrellas - a.r.estrellas);
   const sinJugar = Store.datos.players.filter(p => !Store.datos.attempts.some(a => a.playerId === p.id)).length;
   app.innerHTML = `<section class="band piso"><div class="wrap">
-    <h1>Ranking del turno</h1>
-    <p style="color:#cfe2f4;max-width:60ch">Suma tu mejor puntaje en cada mesón y en el reto del Dr. C. Repetir un mesón solo cuenta si mejoras.</p>
+    <h1>Ranking de la escuela</h1>
+    <p style="color:#cfe2f4;max-width:60ch">Suma tu mejor Gran Corrida, tu mejor puntaje en cada mesón y el reto del Dr. C. Repetir solo cuenta si mejoras.</p>
     <div class="filtros">${['Todas', ...CONFIG.SEDES].map(s => `<button aria-pressed="${s === filtroSede}" data-s="${esc(s)}">${s === 'Todas' ? 'Todas las sedes' : esc(s)}</button>`).join('')}</div>
     <div class="caja">${filas.length ? `<div class="scroll"><table><thead><tr><th>Puesto</th><th>Colaborador</th><th>Área</th><th class="n">Tubos</th><th class="n">Puntos</th></tr></thead><tbody>
       ${filas.map((x, i) => `<tr class="${x.p.id === yo?.id ? 'yo' : ''}"><td class="puesto">${i + 1}</td><td><span class="quien">${avatarSVG(x.p.avatar)}${esc(x.p.nombre)}${x.r.retoOk ? ' <span title="Superó el reto del Dr. C">' + sello(true, true).replace('<svg ', '<svg style="width:22px;height:22px;vertical-align:middle" ') + '</span>' : ''}</span></td><td>${esc(x.p.area || '')}</td><td class="n">${x.r.estrellas}</td><td class="n"><b>${x.r.puntos}</b></td></tr>`).join('')}
@@ -453,7 +512,9 @@ function vistaAdmin() {
   const porQ = {};
   for (const a of D.attempts) for (const x of a.answers || []) { const q = porQ[x.q] ||= { ok: 0, n: 0 }; q.n++; if (x.ok) q.ok++; }
   const dificiles = Object.entries(porQ).filter(([id, x]) => PREG[id] && x.n >= 3).map(([id, x]) => ({ p: PREG[id], ...x, v: pct(x.ok, x.n) })).sort((a, b) => a.v - b.v).slice(0, 10);
-  const porSes = SESIONES.map(s => { const qs = PREGUNTAS.filter(p => p.s === s.n); const ok = qs.reduce((t, p) => t + (porQ[p.id]?.ok || 0), 0), n = qs.reduce((t, p) => t + (porQ[p.id]?.n || 0), 0); return { s, ok, n, v: pct(ok, n) }; });
+  const sesAg = {};
+  for (const a of D.attempts) for (const x of a.answers || []) { const sn = PREG[x.q]?.s ?? x.s; if (!sn) continue; const g = sesAg[sn] ||= { ok: 0, n: 0 }; g.n++; if (x.ok) g.ok++; }
+  const porSes = SESIONES.map(s => { const g = sesAg[s.n] || { ok: 0, n: 0 }; return { s, ok: g.ok, n: g.n, v: pct(g.ok, g.n) }; });
   app.innerHTML = `<section class="band papel" style="color:var(--tinta)"><div class="wrap">
     <div class="cab-mapa"><div><h1 style="color:var(--piso)">Panel de la Escuela de Formación</h1><p style="color:var(--tinta-2)">Avance y desempeño en el juego. ${Store.remoto ? 'Datos de la hoja compartida.' : 'Modo local: solo se ven las partidas jugadas en este navegador.'}</p></div>
       <div class="acciones" style="margin:0"><button class="btn btn-sec" id="b-act">Actualizar datos</button><button class="btn btn-sec" id="b-csv1">Descargar partidas (CSV)</button><button class="btn btn-pri" id="b-csv2">Descargar resumen (CSV)</button></div></div>
@@ -473,7 +534,7 @@ function vistaAdmin() {
   };
   const nom = id => D.players.find(p => p.id === id);
   $('#b-csv1').addEventListener('click', () => csv('partidas-juego-labmedico.csv', [['Fecha', 'Colaborador', 'Sede', 'Área', 'Mesón', 'Correctas', 'Total', 'Puntos', 'Tubos', 'Duración (s)'],
-    ...D.attempts.map(a => { const p = nom(a.playerId) || {}; return [a.fecha, p.nombre, p.sede, p.area, a.station === 'reto' ? 'Reto del Dr. C' : EST[a.station]?.nombre, a.correct, a.total, a.score, a.stars, a.duracion]; })]));
+    ...D.attempts.map(a => { const p = nom(a.playerId) || {}; return [a.fecha, p.nombre, p.sede, p.area, (a.station === 'reto' ? 'Reto del Dr. C' : a.station === 'fiesta' ? 'Gran Corrida' : EST[a.station]?.nombre), a.correct, a.total, a.score, a.stars, a.duracion]; })]));
   $('#b-csv2').addEventListener('click', () => csv('resumen-colaboradores-labmedico.csv', [['Colaborador', 'Sede', 'Área', 'Puntos', 'Tubos', 'Partidas', 'Acierto %', 'Sesiones dominadas', 'Reto superado', ...ESTACIONES.map(e => 'Acierto ' + e.nombre)],
     ...filas.map(({ p, r }) => [p.nombre, p.sede, p.area, r.puntos, r.estrellas, r.ps.length, r.n ? pct(r.ok, r.n) : '', Object.values(r.sesiones).filter(v => v === 2).length, r.retoOk ? 'Sí' : 'No', ...ESTACIONES.map(e => r.porEst[e.id] ? pct(r.porEst[e.id].ok, r.porEst[e.id].n) : '')])]));
 }
@@ -486,18 +547,33 @@ $('#menu-pop').addEventListener('click', e => { if (e.target.closest('a')) $('#m
 window.addEventListener('hashchange', render);
 
 // ---------- Arranque ----------
+// ---------- Código del equipo ----------
+function vistaEquipo(error) {
+  app.innerHTML = `<section class="band piso"><div class="wrap bienv">
+    <figure class="afiche"><img src="assets/drc-cuerpo.jpg" alt="El súper Dr. C con bata de Labmédico y un tubo de muestra en la mano" width="720" height="720">
+      <figcaption class="globo"><strong>Hola, soy el súper Dr. C</strong>Este juego es solo para el equipo de Labmédico.</figcaption></figure>
+    <form class="panel" id="f-eq" novalidate><h1>La Gran Corrida del laboratorio</h1>
+      <p>Escribe el código del equipo. Te lo da la coordinación de la escuela y solo lo pides una vez en este equipo.</p>
+      <div class="campo"><label for="eq">Código del equipo</label><input id="eq" autocomplete="off" autocapitalize="characters" placeholder="LAB-XXXXX" required></div>
+      <p class="error" role="alert">${esc(error || "")}</p><button class="btn btn-pri">Continuar</button></form></div></section>`;
+  $("#f-eq").addEventListener("submit", ev => { ev.preventDefault(); const v = $("#eq").value.trim(); if (!v) return; Store.fijarEquipo(v); arrancar(); });
+}
+
+// ---------- Arranque ----------
+window.LM = { esc, barajar, reducido, EST, SES, ESTACIONES, icono, fechaLarga, toast, irA, resumen, yo: () => yo };
 async function arrancar() {
+  if (!Store.tieneEquipo()) return vistaEquipo();
   app.innerHTML = '<p class="cargando piso band">Abriendo el laboratorio…</p>';
   try {
     await Store.cargar();
-    const pend = await Store.enviarCola();
-    if (pend === 0 && Store.remoto) await Store.cargar();
+    await Store.enviarCola();
     yo = Store.sesion();
     render();
   } catch (e) {
+    if (e.codigo === "EQUIPO") { Store.olvidarEquipo(); return vistaEquipo(e.message); }
     app.innerHTML = `<section class="band piso"><div class="wrap" style="max-width:560px"><div class="panel"><h2>No se pudo abrir el laboratorio</h2>
       <p>No hubo conexión con la hoja de la escuela (${esc(e.message)}). Revisa tu internet y vuelve a intentar.</p><button class="btn btn-pri" id="b-re">Intentar de nuevo</button></div></div></section>`;
-    $('#b-re').addEventListener('click', arrancar);
+    $("#b-re").addEventListener("click", arrancar);
   }
 }
 arrancar();
